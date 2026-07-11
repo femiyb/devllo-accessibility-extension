@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Devllo Accessibility Options</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <h1>Devllo Accessibility Options</h1>
+        <p>Configure reader defaults, profile scope, and audit behavior.</p>
+      </header>
+
+      <section class="card">
+        <h2>Mode and Scope</h2>
+        <label><input type="radio" name="scope" value="global"> Global profile across all sites</label>
+        <label><input type="radio" name="scope" value="site"> Per-site profile by hostname</label>
+        <label><input type="checkbox" id="autoInjectPanel"> Auto-inject panel trigger on every page</label>
+        <label><input type="checkbox" id="auditAutoHighlight"> Auto-highlight first issue after audit</label>
+      </section>
+
+      <section class="card">
+        <h2>Global Reader Defaults</h2>
+        <div class="grid">
+          <label>Text size (%) <input type="number" id="textScale" min="80" max="170" step="1"></label>
+          <label>Line height <input type="number" id="lineHeight" min="1.2" max="2.4" step="0.05"></label>
+          <label>Letter spacing (px) <input type="number" id="letterSpacing" min="0" max="6" step="0.5"></label>
+          <label>Word spacing (px) <input type="number" id="wordSpacing" min="0" max="12" step="1"></label>
+          <label>Brightness (%) <input type="number" id="brightness" min="60" max="130" step="1"></label>
+        </div>
+      </section>
+
+      <section class="card toggles">
+        <h2>Global Default Toggles</h2>
+        <label><input type="checkbox" data-toggle="contrast"> High contrast</label>
+        <label><input type="checkbox" data-toggle="darkMode"> Dark mode</label>
+        <label><input type="checkbox" data-toggle="grayscale"> Grayscale</label>
+        <label><input type="checkbox" data-toggle="reducedMotion"> Reduced motion</label>
+        <label><input type="checkbox" data-toggle="hideImages"> Hide images</label>
+        <label><input type="checkbox" data-toggle="highlightLinks"> Highlight links</label>
+        <label><input type="checkbox" data-toggle="focusEnhanced"> Focus outline</label>
+        <label><input type="checkbox" data-toggle="dyslexiaFont"> Dyslexia font</label>
+        <label><input type="checkbox" data-toggle="alignLeft"> Align text left</label>
+        <label><input type="checkbox" data-toggle="readingMode"> Reading mode</label>
+        <label><input type="checkbox" data-toggle="readingGuide"> Reading guide</label>
+        <label><input type="checkbox" data-toggle="readingMask"> Reading mask</label>
+        <label><input type="checkbox" data-toggle="bigCursor"> Big cursor</label>
+      </section>
+
+      <footer class="actions">
+        <button id="save" type="button">Save settings</button>
+        <button id="reset" type="button">Reset to defaults</button>
+        <p id="status" aria-live="polite"></p>
+      </footer>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>

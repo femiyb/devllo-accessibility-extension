@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Devllo Accessibility</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="da11y-popup">
+      <header class="da11y-popup-header">
+        <h1 class="da11y-popup-title">Devllo Access</h1>
+        <p class="da11y-popup-subtitle">Reader + Audit</p>
+      </header>
+
+      <div class="da11y-popup-buttons">
+        <button id="openReader" type="button" class="da11y-popup-button da11y-popup-button-primary">Open Reader</button>
+        <button id="runAudit" type="button" class="da11y-popup-button">Run Audit</button>
+      </div>
+
+      <div class="da11y-popup-footer">
+        <p id="status" class="da11y-popup-status" aria-live="polite"></p>
+        <a href="../options/options.html" target="_blank" rel="noreferrer" class="da11y-popup-link">Settings</a>
+      </div>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
