@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Devllo Accessibility Assistant",
   "description": "Accessibility reader controls and WCAG audits. Customize text, contrast, colors. Run accessibility checks on any page.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "browser_specific_settings": {

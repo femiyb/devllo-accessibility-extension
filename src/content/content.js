@@ -6,6 +6,7 @@
   const META_KEY = "da11yMeta";
   const GLOBAL_STATE_KEY = "da11yGlobalState";
   const SITE_STATES_KEY = "da11ySiteStates";
+  const DISABLED_HOSTS_KEY = "da11yDisabledHosts";
 
   const defaultState = {
     textScale: 100,
@@ -47,7 +48,8 @@
     values: { ...defaultState },
     host: location.hostname,
     issues: [],
-    activeTab: "reader"
+    activeTab: "reader",
+    enabled: true
   };
 
   let trigger;
@@ -177,16 +179,16 @@
   }
 
   async function loadStorage() {
-    const { [META_KEY]: storedMeta, [GLOBAL_STATE_KEY]: globalState, [SITE_STATES_KEY]: siteStates } = await chrome.storage.sync.get([
-      META_KEY,
-      GLOBAL_STATE_KEY,
-      SITE_STATES_KEY
-    ]);
+    const {
+      [META_KEY]: storedMeta,
+      [GLOBAL_STATE_KEY]: globalState,
+      [SITE_STATES_KEY]: siteStates,
+      [DISABLED_HOSTS_KEY]: disabledHosts
+    } = await chrome.storage.sync.get([META_KEY, GLOBAL_STATE_KEY, SITE_STATES_KEY, DISABLED_HOSTS_KEY]);
 
     state.meta = deepMerge(defaultMeta, storedMeta);
-    // Force autoInjectPanel to false to prevent auto-opening
-    state.meta.autoInjectPanel = false;
-    
+    state.enabled = !(disabledHosts || []).includes(state.host);
+
     const mergedGlobal = deepMerge(defaultState, globalState);
 
     if (state.meta.profileScope === "site") {
@@ -198,19 +200,44 @@
     }
   }
 
+  // chrome.storage.sync caps a single item at 8KB and the whole area at 100KB,
+  // so da11ySiteStates can't grow forever. Keep only the most recently used
+  // hosts, evicting the oldest ones once the cap is hit.
+  const MAX_SITE_ENTRIES = 40;
+
+  function touchSiteEntry(sites, host, value) {
+    const next = { ...sites };
+    delete next[host]; // re-insert so it becomes the most recently used key
+    next[host] = value;
+
+    const hosts = Object.keys(next);
+    while (hosts.length > MAX_SITE_ENTRIES) {
+      const oldest = hosts.shift();
+      delete next[oldest];
+    }
+
+    return next;
+  }
+
   async function saveState(nextState) {
     const merged = deepMerge(defaultState, nextState);
     state.values = merged;
 
-    if (state.meta.profileScope === "site") {
-      const data = await chrome.storage.sync.get([SITE_STATES_KEY]);
-      const nextSites = { ...(data[SITE_STATES_KEY] || {}) };
-      nextSites[state.host] = merged;
-      await chrome.storage.sync.set({ [SITE_STATES_KEY]: nextSites });
-      return;
-    }
+    try {
+      if (state.meta.profileScope === "site") {
+        const data = await chrome.storage.sync.get([SITE_STATES_KEY]);
+        const nextSites = touchSiteEntry(data[SITE_STATES_KEY] || {}, state.host, merged);
+        await chrome.storage.sync.set({ [SITE_STATES_KEY]: nextSites });
+        return;
+      }
 
-    await chrome.storage.sync.set({ [GLOBAL_STATE_KEY]: merged });
+      await chrome.storage.sync.set({ [GLOBAL_STATE_KEY]: merged });
+    } catch (error) {
+      // Storage can reject (quota exceeded, offline sync, etc). The in-memory
+      // state above still reflects the change; surface the failure instead of
+      // swallowing it so the user isn't left thinking it was saved.
+      console.warn("Devllo Accessibility Assistant: failed to persist settings.", error);
+    }
   }
 
   function applyClasses() {
@@ -255,6 +282,7 @@
     root.classList.toggle("da11y-ext-align-left", !!state.values.alignLeft);
     root.classList.toggle("da11y-ext-reading-mode", !!state.values.readingMode);
     root.classList.toggle("da11y-ext-big-cursor", !!state.values.bigCursor);
+    root.classList.toggle("da11y-ext-brightness", state.values.brightness !== 100);
 
     root.style.setProperty("--da11y-text-multiplier", String(state.values.textScale / 100));
     root.style.setProperty("--da11y-line-height", String(state.values.lineHeight));
@@ -944,8 +972,100 @@
     return summary;
   }
 
+  // Builds/shows the reader UI and applies reader classes for this page.
+  function activateExtension() {
+    buildUI();
+    hydratePanelValues();
+    applyClasses();
+
+    if (state.meta.autoInjectPanel) {
+      setPanelOpen(true);
+    }
+  }
+
+  // Tears down anything activateExtension() put on the page, so a page the
+  // user turns the extension off on is left exactly as the site shipped it.
+  function deactivateExtension() {
+    clearHighlights();
+
+    if (panel) {
+      panel.remove();
+      panel = null;
+    }
+    if (trigger) {
+      trigger.remove();
+      trigger = null;
+    }
+    if (readingGuide) {
+      readingGuide.remove();
+      readingGuide = null;
+    }
+    if (readingMask) {
+      readingMask.remove();
+      readingMask = null;
+    }
+
+    const root = document.documentElement;
+    [
+      "da11y-ext-active",
+      "da11y-ext-brightness",
+      "da11y-ext-contrast",
+      "da11y-ext-dark",
+      "da11y-ext-grayscale",
+      "da11y-ext-reduce-motion",
+      "da11y-ext-hide-images",
+      "da11y-ext-highlight-links",
+      "da11y-ext-focus-enhanced",
+      "da11y-ext-dyslexia",
+      "da11y-ext-align-left",
+      "da11y-ext-reading-mode",
+      "da11y-ext-big-cursor"
+    ].forEach((cls) => root.classList.remove(cls));
+
+    ["--da11y-text-multiplier", "--da11y-line-height", "--da11y-letter-spacing", "--da11y-word-spacing", "--da11y-brightness"].forEach(
+      (prop) => root.style.removeProperty(prop)
+    );
+  }
+
+  async function setPageEnabled(enabled) {
+    state.enabled = enabled;
+
+    const data = await chrome.storage.sync.get([DISABLED_HOSTS_KEY]);
+    const disabledHosts = new Set(data[DISABLED_HOSTS_KEY] || []);
+
+    if (enabled) {
+      disabledHosts.delete(state.host);
+    } else {
+      disabledHosts.add(state.host);
+    }
+
+    await chrome.storage.sync.set({ [DISABLED_HOSTS_KEY]: Array.from(disabledHosts) });
+
+    if (enabled) {
+      activateExtension();
+    } else {
+      deactivateExtension();
+    }
+  }
+
   async function handleMessage(message, sendResponse) {
     if (!message || typeof message !== "object") {
+      return;
+    }
+
+    if (message.type === "SET_PAGE_ENABLED") {
+      await setPageEnabled(!!message.enabled);
+      sendResponse?.({ ok: true, enabled: state.enabled });
+      return;
+    }
+
+    if (message.type === "GET_PAGE_ENABLED") {
+      sendResponse?.({ ok: true, enabled: state.enabled });
+      return;
+    }
+
+    if (!state.enabled) {
+      sendResponse?.({ ok: false, reason: "disabled" });
       return;
     }
 
@@ -985,18 +1105,22 @@
 
   async function boot() {
     await loadStorage();
-    buildUI();
-    hydratePanelValues();
-    applyClasses();
 
-    if (state.meta.autoInjectPanel) {
-      setPanelOpen(true);
+    if (state.enabled) {
+      activateExtension();
     }
 
     subscribeRuntimeMessages();
 
     document.addEventListener("keydown", (event) => {
-      if (event.altKey && (event.key === "a" || event.key === "A")) {
+      if (!state.enabled) return;
+
+      // Matches the Alt+Shift+A shortcut declared in manifest.json's
+      // toggle-reader-panel command, so this fallback listener doesn't
+      // fire on plain Alt+A combos the host page may already use.
+      if (event.altKey && event.shiftKey && (event.key === "a" || event.key === "A")) {
+        event.preventDefault();
+        event.stopPropagation();
         togglePanel();
       }
     });

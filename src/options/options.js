@@ -3,7 +3,7 @@ const GLOBAL_STATE_KEY = "da11yGlobalState";
 
 const defaultMeta = {
   profileScope: "global",
-  autoInjectPanel: true,
+  autoInjectPanel: false,
   auditAutoHighlight: true
 };
 
@@ -36,6 +36,26 @@ function getToggleKeys() {
   return Array.from(document.querySelectorAll("[data-toggle]")).map((el) => el.getAttribute("data-toggle"));
 }
 
+// Reads a numeric input, falling back to `fallback` when the field is empty
+// or not a number, and clamping to the input's own min/max attributes.
+function readNumber(id, fallback) {
+  const el = document.getElementById(id);
+  const raw = el.value.trim();
+  let value = raw === "" ? NaN : Number(raw);
+
+  if (Number.isNaN(value)) {
+    value = fallback;
+  } else {
+    const min = Number(el.min);
+    const max = Number(el.max);
+    if (!Number.isNaN(min)) value = Math.max(min, value);
+    if (!Number.isNaN(max)) value = Math.min(max, value);
+  }
+
+  el.value = String(value);
+  return value;
+}
+
 function readForm() {
   const profileScope = document.querySelector("input[name='scope']:checked")?.value || "global";
   const meta = {
@@ -45,11 +65,11 @@ function readForm() {
   };
 
   const reader = {
-    textScale: Number(document.getElementById("textScale").value),
-    lineHeight: Number(document.getElementById("lineHeight").value),
-    letterSpacing: Number(document.getElementById("letterSpacing").value),
-    wordSpacing: Number(document.getElementById("wordSpacing").value),
-    brightness: Number(document.getElementById("brightness").value)
+    textScale: readNumber("textScale", defaultState.textScale),
+    lineHeight: readNumber("lineHeight", defaultState.lineHeight),
+    letterSpacing: readNumber("letterSpacing", defaultState.letterSpacing),
+    wordSpacing: readNumber("wordSpacing", defaultState.wordSpacing),
+    brightness: readNumber("brightness", defaultState.brightness)
   };
 
   getToggleKeys().forEach((key) => {

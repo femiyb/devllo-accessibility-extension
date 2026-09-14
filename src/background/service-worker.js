@@ -25,7 +25,7 @@ const defaultReaderState = {
 
 const defaultMeta = {
   profileScope: "global",
-  autoInjectPanel: true,
+  autoInjectPanel: false,
   auditAutoHighlight: true
 };
 

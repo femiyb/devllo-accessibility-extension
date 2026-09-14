@@ -34,10 +34,81 @@ body {
   color: #6b7280;
 }
 
+.da11y-popup-site {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.da11y-popup-site-label {
+  font-size: 12px;
+  color: #374151;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da11y-popup-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.da11y-popup-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.da11y-popup-switch-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #d1d5db;
+  border-radius: 999px;
+  transition: background 0.2s;
+}
+
+.da11y-popup-switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.da11y-popup-switch input:checked + .da11y-popup-switch-slider {
+  background: #111827;
+}
+
+.da11y-popup-switch input:checked + .da11y-popup-switch-slider::before {
+  transform: translateX(14px);
+}
+
+.da11y-popup-switch input:focus-visible + .da11y-popup-switch-slider {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
 .da11y-popup-buttons {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.da11y-popup-buttons .da11y-popup-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .da11y-popup-button {

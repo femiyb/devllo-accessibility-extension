@@ -31,6 +31,13 @@ html.da11y-ext-active th {
 
 html.da11y-ext-active body {
   font-size: calc(1rem * var(--da11y-text-multiplier));
+}
+
+/* Applying `filter` makes the element a containing block for fixed/sticky
+   descendants, which breaks viewport-anchored modals, sticky headers, etc.
+   on many sites. Only pay that cost when brightness is actually adjusted,
+   instead of on every unrelated reader toggle via da11y-ext-active. */
+html.da11y-ext-brightness body {
   filter: brightness(var(--da11y-brightness));
 }
 
@@ -61,8 +68,10 @@ html.da11y-ext-reduce-motion *::after {
   scroll-behavior: auto;
 }
 
+/* Deliberately excludes bare <svg> - on most sites that's a UI icon
+   (nav, close/search buttons, logos), not photographic content, and
+   hiding it leaves clickable controls invisible rather than "images". */
 html.da11y-ext-hide-images img,
-html.da11y-ext-hide-images svg,
 html.da11y-ext-hide-images picture,
 html.da11y-ext-hide-images figure {
   visibility: hidden;
@@ -79,14 +88,54 @@ html.da11y-ext-focus-enhanced *:focus-visible {
   outline-offset: 2px;
 }
 
-html.da11y-ext-dyslexia,
-html.da11y-ext-dyslexia * {
+/* Scoped to actual text content (same element list as the line-height rule
+   above) rather than `*`, so icon fonts (Font Awesome, Material Icons, etc.)
+   keep their own font-family instead of rendering as missing/garbled glyphs. */
+html.da11y-ext-dyslexia body,
+html.da11y-ext-dyslexia p,
+html.da11y-ext-dyslexia li,
+html.da11y-ext-dyslexia a,
+html.da11y-ext-dyslexia blockquote,
+html.da11y-ext-dyslexia h1,
+html.da11y-ext-dyslexia h2,
+html.da11y-ext-dyslexia h3,
+html.da11y-ext-dyslexia h4,
+html.da11y-ext-dyslexia h5,
+html.da11y-ext-dyslexia h6,
+html.da11y-ext-dyslexia input,
+html.da11y-ext-dyslexia textarea,
+html.da11y-ext-dyslexia button,
+html.da11y-ext-dyslexia label,
+html.da11y-ext-dyslexia span,
+html.da11y-ext-dyslexia td,
+html.da11y-ext-dyslexia th {
   font-family: Verdana, Tahoma, Arial, sans-serif;
 }
 
-html.da11y-ext-align-left,
-html.da11y-ext-align-left * {
-  text-align: left;
+/* Scoped the same way: fixes justified/centered *reading* text without
+   flattening unrelated UI elements (badges, price tags, centered nav
+   labels, etc). Uses the logical `start` value rather than `left` so RTL
+   content (Arabic, Hebrew, ...) aligns to its own reading start instead of
+   being forced visually backwards. */
+html.da11y-ext-align-left body,
+html.da11y-ext-align-left p,
+html.da11y-ext-align-left li,
+html.da11y-ext-align-left a,
+html.da11y-ext-align-left blockquote,
+html.da11y-ext-align-left h1,
+html.da11y-ext-align-left h2,
+html.da11y-ext-align-left h3,
+html.da11y-ext-align-left h4,
+html.da11y-ext-align-left h5,
+html.da11y-ext-align-left h6,
+html.da11y-ext-align-left input,
+html.da11y-ext-align-left textarea,
+html.da11y-ext-align-left button,
+html.da11y-ext-align-left label,
+html.da11y-ext-align-left span,
+html.da11y-ext-align-left td,
+html.da11y-ext-align-left th {
+  text-align: start;
 }
 
 html.da11y-ext-reading-mode body {
